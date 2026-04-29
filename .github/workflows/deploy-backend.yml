@@ -1,0 +1,32 @@
+name: Deploy Node.js to EC2
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Deploy to EC2 via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            # WARNING: Update this path to where your backend is actually deployed on EC2!
+            cd /home/ubuntu/node-backend
+            
+            # Pull latest changes
+            git pull origin main
+            
+            # Install dependencies
+            npm install --production
+            
+            # Restart the Node.js application using pm2 and the ecosystem config
+            pm2 restart node-backend || pm2 start ecosystem.config.js
